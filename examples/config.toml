@@ -31,6 +31,11 @@ mouse_support = true
 auto_start = true
 # Seconds between SIGTERM and SIGKILL when terminating a session.
 kill_timeout_secs = 3
+# Keep the machine awake while agents work: "working" (default; until a
+# couple of minutes after the last agent stops working), "running" (while
+# any agent runs) or "off". Linux: closing the lid doesn't suspend. macOS:
+# no idle sleep (closing the lid still sleeps).
+keep_awake = "working"
 
 [notifications]
 # Ring the terminal bell when a session you aren't viewing needs input

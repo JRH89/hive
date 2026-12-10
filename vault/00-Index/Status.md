@@ -1,6 +1,6 @@
 ---
 tags: [status]
-updated: 2026-11-01
+updated: 2026-12-10
 ---
 # Status
 
@@ -11,6 +11,8 @@ updated: 2026-11-01
 **Phase 8 done** ([[Phase 8 - Ease of use]]): herdr-style spaces/agents sidebar, Alt-arrow navigation, five optional integrations, `hive update`. **Phase 7 released as v0.2.0**: agent discovery, detection, status, controls, mouse, split panes and tabs are done (protocol v6). An optional Obsidian notes integration (off by default, [[ADR-0019 Optional integrations, off and invisible by default]]) is done too. See [[Phase 7 - herdr parity]].
 
 **Phase 9 (macOS) done**: CI runs clippy, tests and smoke on macos-14; release builds aarch64/x86_64-apple-darwin ([[Phase 9 - macOS]]). **Phase 10 (Windows) done** ([[Phase 10 - Windows]]); **Released v0.4.0** (2026-10-31): Linux, macOS and Windows binaries, `install.ps1`.
+
+**v0.6.2** (2026-12-10): agents keep working with the lid closed: `[daemon] keep_awake` ([[ADR-0030 Keep the machine awake while agents work]], [[2026-12-10]]).
 
 **v0.6.1** (2026-11-26): packaging-only release (npm burned 0.6.0).
 

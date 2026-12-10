@@ -56,6 +56,7 @@ export const configSections: ConfigSection[] = [
     options: [
       { key: "daemon.auto_start", type: "bool", default: "true", meaning: "hive starts the daemon when it isn't running. Off: run hive daemon start yourself." },
       { key: "daemon.kill_timeout_secs", type: "integer", default: "3", meaning: "Seconds between asking a session to quit and forcing it." },
+      { key: "daemon.keep_awake", type: "string", default: '"working"', meaning: "Keeps the machine awake so agents carry on: working (while an agent is working, and for 2 minutes after), running (while any agent runs) or off. Linux: closing the lid doesn't suspend. macOS: no idle sleep, but closing the lid still sleeps. Windows: not supported." },
     ],
   },
   {

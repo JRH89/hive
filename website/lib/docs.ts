@@ -78,7 +78,7 @@ export const docs: Doc[] = [
     nav: "Daemon, files and environment",
     title: "The Hive daemon, files and environment variables",
     description:
-      "What hived does, what survives a crash or reboot, where Hive keeps its files, the environment variables it reads and sets, upgrading and uninstalling.",
+      "What hived does, what survives a crash or reboot, keeping agents working with the lid closed, where Hive keeps its files, the environment variables it reads and sets, upgrading and uninstalling.",
   },
   {
     slug: "troubleshooting",
@@ -92,4 +92,4 @@ export const docs: Doc[] = [
 export const docBySlug = (slug: string) => docs.find((d) => d.slug === slug);
 
 /** When the docs last changed; bump with real edits. */
-export const docsUpdated = "2026-11-02T14:00:00-08:00";
+export const docsUpdated = "2026-12-10T11:30:00-08:00";

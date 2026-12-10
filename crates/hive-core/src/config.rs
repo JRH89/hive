@@ -159,6 +159,8 @@ pub struct Daemon {
     pub auto_start: bool,
     /// Seconds between SIGTERM and SIGKILL when terminating a session.
     pub kill_timeout_secs: u64,
+    /// Keeps the machine from sleeping while agents run (ADR-0030).
+    pub keep_awake: KeepAwake,
 }
 
 impl Default for Daemon {
@@ -166,8 +168,24 @@ impl Default for Daemon {
         Daemon {
             auto_start: true,
             kill_timeout_secs: 3,
+            keep_awake: KeepAwake::default(),
         }
     }
+}
+
+/// `[daemon] keep_awake`: when hived stops the machine from sleeping. On
+/// Linux it blocks systemd-logind's lid-close handling, so agents keep
+/// working with the lid shut; on macOS it blocks idle sleep.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum KeepAwake {
+    /// While an agent is working, and for a short grace period after.
+    #[default]
+    Working,
+    /// While any agent is running, working or not.
+    Running,
+    /// Never: the machine sleeps as it normally would.
+    Off,
 }
 
 /// `[notifications]`: how Hive gets your attention when a session you are
@@ -786,7 +804,21 @@ mod tests {
         let c = Config::parse("").unwrap();
         assert_eq!(c.general.default_agent, "claude");
         assert!(c.daemon.auto_start);
+        assert_eq!(c.daemon.keep_awake, KeepAwake::Working);
         assert_eq!(c.agent("codex").unwrap().command, "codex");
+    }
+
+    #[test]
+    fn keep_awake_parses_each_mode_and_rejects_others() {
+        for (text, mode) in [
+            ("working", KeepAwake::Working),
+            ("running", KeepAwake::Running),
+            ("off", KeepAwake::Off),
+        ] {
+            let c = Config::parse(&format!("[daemon]\nkeep_awake = \"{text}\"")).unwrap();
+            assert_eq!(c.daemon.keep_awake, mode);
+        }
+        assert!(Config::parse("[daemon]\nkeep_awake = \"always\"").is_err());
     }
 
     #[test]

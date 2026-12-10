@@ -10,6 +10,15 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    version: "0.6.2",
+    date: "2026-12-10T11:30:00-08:00",
+    title: "Agents keep working with the lid closed",
+    changes: [
+      "While an agent is working, and for 2 minutes after, the daemon keeps the machine awake. On Linux, closing the laptop lid no longer suspends it (a systemd-logind lid inhibitor; the screen still locks, and Suspend still works). On macOS it stops idle sleep. Set `[daemon] keep_awake` to \"running\" (while any agent runs) or \"off\".",
+      "`hive doctor` shows the keep-awake setting on a new `awake` line.",
+    ],
+  },
+  {
     version: "0.6.1",
     date: "2026-11-26T20:35:00-08:00",
     title: "Packaging release",

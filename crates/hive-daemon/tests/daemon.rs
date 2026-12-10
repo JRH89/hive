@@ -81,6 +81,8 @@ impl Harness {
 async fn spawn_daemon(paths: &Paths) -> tokio::task::JoinHandle<anyhow::Result<()>> {
     let mut config = Config::default();
     config.daemon.kill_timeout_secs = 1;
+    // Never take the machine's real lid lock from a test.
+    config.daemon.keep_awake = hive_core::config::KeepAwake::Off;
     config.worktrees.dir = Some(paths.state_dir.join("worktrees"));
     let daemon = tokio::spawn(hive_daemon::run(paths.clone(), config));
     for _ in 0..500 {
