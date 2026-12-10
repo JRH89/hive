@@ -1,29 +1,29 @@
 class CodefrontHive < Formula
   desc "Terminal multiplexer for AI coding agents"
   homepage "https://hive.codefrontlabs.com/"
-  version "0.6.1"
+  version "0.6.2"
   license "MIT"
   conflicts_with "hive", because: "both install a hive executable"
 
   on_macos do
     on_arm do
-      url "https://github.com/JRH89/hive/releases/download/v0.6.1/hive-aarch64-apple-darwin.tar.gz"
-      sha256 "a8b2973a465274b76ef3f02253152f17764ba23406e640c9f6b3e2066d44ff1e"
+      url "https://github.com/JRH89/hive/releases/download/v0.6.2/hive-aarch64-apple-darwin.tar.gz"
+      sha256 "113bd3789afe59cf9801a513d54d9fe24f55a9055605f3bf52369f465d934697"
     end
     on_intel do
-      url "https://github.com/JRH89/hive/releases/download/v0.6.1/hive-x86_64-apple-darwin.tar.gz"
-      sha256 "dad89d8696a714a765286a14a57045f8494a6f92a2aa73799380211723da91ef"
+      url "https://github.com/JRH89/hive/releases/download/v0.6.2/hive-x86_64-apple-darwin.tar.gz"
+      sha256 "07c29311272ab9037081bf3a40042e5448ab92f3e98bba7129390a9ac8ea6f38"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/JRH89/hive/releases/download/v0.6.1/hive-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "ead2ed25db46bef2eb16fbd4866fe312e19737e0848a0170a0ec6f6325ffd33d"
+      url "https://github.com/JRH89/hive/releases/download/v0.6.2/hive-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "d0784ac8298c010884d1aa5d85d067f1d2cf2d1262c5bd28f72679620343ddcc"
     end
     on_intel do
-      url "https://github.com/JRH89/hive/releases/download/v0.6.1/hive-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "ae2f18befb9bc502ec1458af2ff9028676586bbf7a3c7dace971b9ebfbe7866e"
+      url "https://github.com/JRH89/hive/releases/download/v0.6.2/hive-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "03edd978bd0681415a4f7d1e898fa6c27e4477bf691f5ca50b710aaa998717f6"
     end
   end
 
