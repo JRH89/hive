@@ -1,18 +1,18 @@
 pkgbase = codefront-hive-bin
 	pkgdesc = Terminal multiplexer for AI coding agents
-	pkgver = 0.6.1
+	pkgver = 0.6.2
 	pkgrel = 1
 	url = https://github.com/JRH89/hive
 	arch = x86_64
 	arch = aarch64
 	license = MIT
-	provides = hive=0.6.1
+	provides = hive=0.6.2
 	conflicts = hive
 	options = !strip
 	options = !debug
-	source_x86_64 = hive-0.6.1-x86_64.tar.gz::https://github.com/JRH89/hive/releases/download/v0.6.1/hive-x86_64-unknown-linux-musl.tar.gz
-	sha256sums_x86_64 = ae2f18befb9bc502ec1458af2ff9028676586bbf7a3c7dace971b9ebfbe7866e
-	source_aarch64 = hive-0.6.1-aarch64.tar.gz::https://github.com/JRH89/hive/releases/download/v0.6.1/hive-aarch64-unknown-linux-musl.tar.gz
-	sha256sums_aarch64 = ead2ed25db46bef2eb16fbd4866fe312e19737e0848a0170a0ec6f6325ffd33d
+	source_x86_64 = hive-0.6.2-x86_64.tar.gz::https://github.com/JRH89/hive/releases/download/v0.6.2/hive-x86_64-unknown-linux-musl.tar.gz
+	sha256sums_x86_64 = 03edd978bd0681415a4f7d1e898fa6c27e4477bf691f5ca50b710aaa998717f6
+	source_aarch64 = hive-0.6.2-aarch64.tar.gz::https://github.com/JRH89/hive/releases/download/v0.6.2/hive-aarch64-unknown-linux-musl.tar.gz
+	sha256sums_aarch64 = d0784ac8298c010884d1aa5d85d067f1d2cf2d1262c5bd28f72679620343ddcc
 
 pkgname = codefront-hive-bin
