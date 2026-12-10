@@ -40,8 +40,26 @@ hive daemon stop     # ends every session (asks first); Ctrl+Space R restores th
         that directory: Claude Code with <code>--continue</code>, Codex with{" "}
         <code>resume --last</code>. An agent you started from a terminal is run in that terminal
         again, which stays when the agent exits. Other agents start fresh. Sleep pauses
-        agents rather than ending them; they carry on when the machine wakes. For agents that run
-        overnight, use a machine that stays on and connect over SSH.
+        agents rather than ending them; they carry on when the machine wakes.
+      </p>
+
+      <h2 id="awake">Closing the lid</h2>
+      <p>
+        While an agent is working, and for two minutes after the last one stops, the daemon keeps
+        the machine awake. On Linux, closing the lid then doesn&apos;t suspend: the screen still
+        locks, and choosing Suspend yourself still works. Once the agents finish, a laptop with a
+        closed lid goes to sleep as usual. On macOS the daemon stops idle sleep, but closing the
+        lid still sleeps the Mac. Windows isn&apos;t supported. Agents Hive can&apos;t read a status
+        from (shown as unknown) don&apos;t count as working.
+      </p>
+      <pre className="code">
+        <code>{`[daemon]
+keep_awake = "working"   # or "running": while any agent runs; "off": never`}</code>
+      </pre>
+      <p>
+        <code>hive doctor</code> shows the setting on its <code>awake</code> line. On Linux the lock
+        is a systemd-logind inhibitor, listed by <code>systemd-inhibit --list</code> as Hive. For
+        agents that run for days, a machine that stays on, reached over SSH, is still best.
       </p>
 
       <h2 id="files">Where Hive keeps things</h2>

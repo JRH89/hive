@@ -661,6 +661,7 @@ mouse_support = true
 
 [daemon]
 auto_start = true
+keep_awake = "working"   # "running" | "off"; Linux: lid close doesn't suspend while agents work (ADR-0030)
 
 [agents.claude]
 command = "claude"

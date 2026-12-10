@@ -1,6 +1,7 @@
 //! `hived`: owns every agent process, PTY and authoritative terminal state.
 //! Frontends are clients; they can come and go without affecting sessions.
 
+mod awake;
 mod listener;
 mod responder;
 mod server;
@@ -78,6 +79,8 @@ pub(crate) struct Daemon {
     store_path: PathBuf,
     /// Held for the whole of [`Daemon::persist`], so writes never interleave.
     saved: Mutex<Saved>,
+    /// Only locked by the agent detection pass, holding no other lock.
+    awake: Mutex<awake::KeepAwake>,
 }
 
 #[derive(Default)]
@@ -129,6 +132,7 @@ impl Daemon {
             );
         }
         let daemon = Daemon {
+            awake: Mutex::new(awake::KeepAwake::new(config.daemon.keep_awake)),
             config,
             sessions: Mutex::new(BTreeMap::new()),
             lost: Mutex::new(lost),
@@ -513,15 +517,21 @@ impl Daemon {
         self.insert_workspace(&mut workspaces, &root, None).id
     }
 
-    /// Republishes sessions whose agent presence or status changed.
+    /// Republishes sessions whose agent presence or status changed, then
+    /// takes or releases the keep-awake lock.
     fn detect_agents(&self) {
         let live: Vec<_> = self.sessions.lock().unwrap().values().cloned().collect();
         let now = std::time::Instant::now();
+        let mut statuses = Vec::new();
         for s in live {
             if s.detect_agent(now) {
                 s.publish();
             }
+            if let Some(p) = s.info().presence {
+                statuses.push(p.status);
+            }
         }
+        self.awake.lock().unwrap().update(&statuses, now);
     }
 
     fn kill_timeout(&self) -> Duration {

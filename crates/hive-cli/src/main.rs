@@ -1288,6 +1288,29 @@ async fn doctor(paths: &Paths) -> anyhow::Result<()> {
     }
 
     let path_var = std::env::var_os("PATH").unwrap_or_default();
+    use hive_core::config::KeepAwake;
+    let helper = if cfg!(target_os = "linux") {
+        Some(("systemd-inhibit", "closing the lid won't suspend"))
+    } else if cfg!(target_os = "macos") {
+        Some(("caffeinate", "no idle sleep; closing the lid still sleeps"))
+    } else {
+        None
+    };
+    let mode = match config.daemon.keep_awake {
+        KeepAwake::Working => "while agents work",
+        KeepAwake::Running => "while agents run",
+        KeepAwake::Off => "off",
+    };
+    let awake = match (config.daemon.keep_awake, helper) {
+        (KeepAwake::Off, _) => "off ([daemon] keep_awake)".to_string(),
+        (_, None) => "not supported on this OS".to_string(),
+        (_, Some((exe, effect))) if launch::find_executable(exe, &path_var).is_some() => {
+            format!("{mode}: {effect}")
+        }
+        (_, Some((exe, _))) => format!("{mode}, but `{exe}` isn't on PATH, so it can't"),
+    };
+    row("awake", awake);
+
     println!("  agents");
     for (name, def) in config.agents() {
         let found = match launch::find_executable(&def.command, &path_var) {
