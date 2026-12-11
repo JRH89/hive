@@ -49,6 +49,7 @@ Knowledge base for building **Hive**, a terminal multiplexer for AI coding agent
 - [[ADR-0028 Space order is client-side]]
 - [[ADR-0029 Auto-update on launch]]
 - [[ADR-0030 Keep the machine awake while agents work]]
+- [[ADR-0031 Emulator interface and optional libghostty-vt backend]]
 
 ## Ongoing
 - [[Website Design]]: approved website direction, branding, scope and acceptance
