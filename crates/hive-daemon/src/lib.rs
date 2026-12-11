@@ -2,6 +2,7 @@
 //! Frontends are clients; they can come and go without affecting sessions.
 
 mod awake;
+mod emulator;
 mod listener;
 mod responder;
 mod server;

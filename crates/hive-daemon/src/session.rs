@@ -30,7 +30,7 @@ use hive_protocol::{
 use portable_pty::{CommandBuilder, MasterPty, PtySize, native_pty_system};
 use tokio::sync::{broadcast, mpsc, watch};
 
-use crate::responder::Responder;
+use crate::emulator::{self, Emulator};
 
 pub(crate) type ClientId = u64;
 
@@ -55,55 +55,6 @@ pub(crate) enum Chunk {
     Resized(TermSize),
     /// A full redraw that replaces the client's screen (see [`snapshot`]).
     Snapshot(TermSize, Arc<[u8]>),
-}
-
-/// Bytes that rebuild `screen` in a fresh emulator, including whether the
-/// alternate screen is active (`state_formatted` alone leaves it out).
-///
-/// vt100 can't expose the primary grid hidden behind the alternate one, so a
-/// client attaching mid-app gets a blank primary. The reader publishes a
-/// [`Chunk::Snapshot`] when the app leaves the alternate screen to fill it in.
-pub(crate) fn snapshot(screen: &vt100::Screen) -> Vec<u8> {
-    let live = screen.state_formatted();
-    let mut out = Vec::new();
-    if screen.alternate_screen() {
-        out.extend_from_slice(b"\x1b[?1049h");
-    } else if screen.scrollback_len() > 0 && live.len() < hive_protocol::MAX_FRAME_LEN / 4 {
-        // Replay history and the visible rows to push the older rows into the
-        // client's scrollback. Restore the exact live screen and modes below.
-        let mut capture = SnapshotHistory::default();
-        let mut state = vt100::capture::BasicFormattedCaptureState::default();
-        if screen
-            .write_contents_formatted_basic(
-                &mut capture,
-                vt100::capture::BasicFormattedCaptureRange::Full(&mut state),
-            )
-            .is_ok()
-        {
-            out = capture.0;
-        }
-    }
-    out.extend_from_slice(live.as_bytes());
-    out
-}
-
-/// Leave room in the IPC frame for the exact viewport and session metadata.
-#[derive(Default)]
-struct SnapshotHistory(Vec<u8>);
-
-impl std::fmt::Write for SnapshotHistory {
-    fn write_str(&mut self, text: &str) -> std::fmt::Result {
-        let bytes = if text == "\n" {
-            b"\r\n"
-        } else {
-            text.as_bytes()
-        };
-        if self.0.len() + bytes.len() > hive_protocol::MAX_FRAME_LEN / 2 {
-            return Err(std::fmt::Error);
-        }
-        self.0.extend_from_slice(bytes);
-        Ok(())
-    }
 }
 
 /// Where a session runs: its workspace and the git working tree of its cwd.
@@ -153,7 +104,7 @@ struct Reported {
 }
 
 struct Term {
-    parser: vt100::Parser<Responder>,
+    emulator: Box<dyn Emulator>,
     master: Box<dyn MasterPty + Send>,
 }
 
@@ -293,12 +244,7 @@ impl Session {
                 repo: placement.repo,
             }),
             term: Mutex::new(Term {
-                parser: vt100::Parser::new_with_callbacks(
-                    nz(size.rows),
-                    nz(size.cols),
-                    scrollback,
-                    Responder::default(),
-                ),
+                emulator: emulator::new(nz(size.rows), nz(size.cols), scrollback),
                 master: pair.master,
             }),
             detect: Mutex::new(Detector::default()),
@@ -351,23 +297,18 @@ impl Session {
             };
             let replies = {
                 let mut term = lock(&self.term);
-                let was_alternate = term.parser.screen().alternate_screen();
-                term.parser.process(&buf[..n]);
+                let was_alternate = term.emulator.alternate_screen();
+                term.emulator.process(&buf[..n]);
                 // No receivers is fine: background sessions keep their state.
                 let _ = self.output.send(Chunk::Output(Arc::from(&buf[..n])));
-                let screen = term.parser.screen();
-                if was_alternate && !screen.alternate_screen() {
-                    let (rows, cols) = screen.size();
-                    let size = TermSize {
-                        rows: rows.get(),
-                        cols: cols.get(),
-                    };
+                if was_alternate && !term.emulator.alternate_screen() {
+                    let size = term.emulator.size();
                     let _ = self
                         .output
-                        .send(Chunk::Snapshot(size, Arc::from(snapshot(screen))));
+                        .send(Chunk::Snapshot(size, Arc::from(term.emulator.snapshot())));
                 }
                 self.screen_dirty.store(true, Ordering::Relaxed);
-                term.parser.callbacks_mut().take()
+                term.emulator.take_replies()
             };
             if !replies.is_empty() && self.input.try_send(replies).is_err() {
                 tracing::warn!(
@@ -489,11 +430,10 @@ impl Session {
         {
             let (screen, title, progress) = {
                 let term = lock(&self.term);
-                let cb = term.parser.callbacks();
                 (
-                    term.parser.screen().contents(),
-                    cb.title.clone(),
-                    cb.progress.clone(),
+                    term.emulator.contents(),
+                    term.emulator.title().to_owned(),
+                    term.emulator.progress().to_owned(),
                 )
             };
             let detection = manifest.detect(&hive_agents::Input {
@@ -676,7 +616,7 @@ impl Session {
             tracing::warn!(session = self.id, "pty resize failed: {e}");
             return;
         }
-        term.parser.set_size(nz(size.rows), nz(size.cols));
+        term.emulator.resize(nz(size.rows), nz(size.cols));
         meta.size = size;
         let _ = self.output.send(Chunk::Resized(size));
     }
@@ -704,7 +644,7 @@ impl Session {
             if controller {
                 self.resize_locked(&mut term, size);
             }
-            let snapshot = snapshot(term.parser.screen());
+            let snapshot = term.emulator.snapshot();
             (snapshot, self.output.subscribe(), controller, previous)
         };
         Attachment {
@@ -720,7 +660,7 @@ impl Session {
     pub fn resync(&self) -> (TermSize, Vec<u8>, broadcast::Receiver<Chunk>) {
         let term = lock(&self.term);
         let size = lock(&self.meta).size;
-        let snapshot = snapshot(term.parser.screen());
+        let snapshot = term.emulator.snapshot();
         (size, snapshot, self.output.subscribe())
     }
 
@@ -887,23 +827,5 @@ fn write_loop(mut writer: Box<dyn Write + Send>, mut rx: mpsc::Receiver<Vec<u8>>
         {
             break;
         }
-    }
-}
-
-#[cfg(test)]
-mod scrollback_tests {
-    use super::*;
-
-    #[test]
-    fn snapshot_rebuilds_scrollback_and_live_screen() {
-        let rows = 3.try_into().unwrap();
-        let cols = 12.try_into().unwrap();
-        let mut source = vt100::Parser::new(rows, cols, 10);
-        source.process(b"older\r\nsecond\r\nthird\r\nlive");
-        let mut mirror = vt100::Parser::new(rows, cols, 10);
-        mirror.process(&snapshot(source.screen()));
-        assert_eq!(mirror.screen().contents(), source.screen().contents());
-        mirror.screen_mut().set_scrollback(1);
-        assert_eq!(mirror.screen().cell(0, 0).unwrap().contents(), "o");
     }
 }

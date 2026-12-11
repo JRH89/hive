@@ -6,6 +6,12 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+# Experimental libghostty-vt emulator backend (ADR-0031). Needs a prebuilt
+# static libghostty-vt: set HIVE_GHOSTTY_VT_LIB to the directory holding
+# libghostty-vt.a. Chosen at run time with HIVE_EMULATOR=ghostty.
+ghostty = []
+
 [[bin]]
 name = "hived"
 path = "src/main.rs"
